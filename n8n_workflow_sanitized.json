@@ -1,0 +1,299 @@
+﻿{
+  "name": "Invoice_Validator_v1",
+  "nodes": [
+    {
+      "parameters": {
+        "executeOnce": "={{ false }}",
+        "command": "=python -X utf8 \"C:\\path\\to\\intelligent-operations-agent\\validate_invoice.py\" \"{{ $json.path }}\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        384,
+        240
+      ],
+      "id": "8f8a615e-c0bf-4875-b07e-413a8cb83986",
+      "name": "Execute Command"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.stdout;\nconst parsed = JSON.parse(raw);\n\nreturn [\n  {\n    json: {\n      ...parsed,\n      processed_at: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        240
+      ],
+      "id": "07b64aab-f2c8-4fbf-a441-58663a22dbd7",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "Valid",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "6ace0587-0fff-4d8c-b2a2-c09d6ff19e93"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Valid"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "f11a723d-b8be-478c-b6d8-2e99953bd4d9",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "Needs Review",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Needs Review"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "2129b5ab-b01d-4e0e-99a9-914d0609a9dd",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "Invalid",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Invalid"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        832,
+        240
+      ],
+      "id": "6616e2f1-510a-42d0-9965-c1678ccb699c",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "triggerOn": "folder",
+        "path": "C:\\path\\to\\intelligent-operations-agent\\inbox",
+        "events": [
+          "add"
+        ],
+        "options": {
+          "awaitWriteFinish": true
+        }
+      },
+      "type": "n8n-nodes-base.localFileTrigger",
+      "typeVersion": 1,
+      "position": [
+        64,
+        0
+      ],
+      "id": "86159910-f293-4527-85ea-be3d07a12c44",
+      "name": "Local File Trigger"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "52dc52db-2224-4b8c-8b38-30859a1e843b",
+              "leftValue": "={{ $json.path }}",
+              "rightValue": "\\.(xlsx|pdf)$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            },
+            {
+              "id": "82983c69-4b2d-4110-8b10-d84b4c1221e7",
+              "leftValue": "={{ $json.path }}",
+              "rightValue": "~$",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "d4f52365-e08f-4ded-b3e1-7bb8315c02c1",
+              "leftValue": "={{ $json.path }}",
+              "rightValue": ".tmp",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        0,
+        320
+      ],
+      "id": "72f63ca9-8907-4dc5-894b-2f1791d9b3ce",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "YOUR_POWER_AUTOMATE_WEBHOOK_URL",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  ({\n    file_name: String($json.file_name || \"Unknown\"),\n    status: String($json.status || \"Error\"),\n    confidence_score: Number($json.confidence_score ?? 0),\n    issues_found: Array.isArray($json.issues_found) ? ($json.issues_found.join(\", \") || \"None\") : String($json.issues_found || \"None\"),\n    reasoning: String($json.reasoning || \"Check n8n execution logs\"),\n    processed_at: String($json.processed_at || new Date().toISOString())\n  })\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1280,
+        256
+      ],
+      "id": "d76539e4-df41-481f-8296-30656f101f83",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Execute Command": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Local File Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Execute Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0bc6cf11-86e1-47c0-b6e1-fd93710bcd69",
+  "meta": {
+    "instanceId": "5038236c515db07bc93c4af84bc2476c45dbf05f687761ec9acf58ba221490bf"
+  },
+  "nodeGroups": [],
+  "id": "Xyds13AbvHyhL7C3",
+  "tags": []
+}

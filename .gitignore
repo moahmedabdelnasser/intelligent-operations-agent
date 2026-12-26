@@ -1,0 +1,39 @@
+﻿# === 1. Secrets & Environment Variables ===
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# === 2. Python Cache & Virtual Environments ===
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.vscode/
+
+# === 3. Data, Samples, Logs & Local Folders ===
+inbox/
+archive/
+*.xlsx
+*.pdf
+*.csv
+
+# === 4. Un-sanitized Exports & Power BI Binary ===
+# (We will keep only n8n_workflow_sanitized.json tracked)
+Invoice_Validator_v1.json
+*.pbix
+
+# === 5. Personal Docs, Temp & Ad-hoc Test Files ===
+*.docx
+New Text Document.txt
+test.sql
+test_connection.py
+validate_invoice_v1_backup.py
+
+* - Copy.*
+
+# === 6. Old Mockup Images ===
+chatbot_mockup.png
+dashboard mockup.png
+visualization.png
